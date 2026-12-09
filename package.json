@@ -1,0 +1,22 @@
+{
+  "name": "lekhoni",
+  "description": "লেখনী (Lekhoni) – Bangla (Bijoy) and English typing test for government job exams",
+  "version": "4.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check:texts": "node scripts/check-texts.mjs",
+    "verify:layout": "node scripts/verify-layout.mjs",
+    "check:features": "node scripts/check-features.mjs",
+    "check:pro": "node scripts/check-pro.mjs"
+  },
+  "dependencies": { "react": "^18.3.1", "react-dom": "^18.3.1" },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^5.4.11",
+    "vite-plugin-singlefile": "^2.0.3"
+  }
+}
