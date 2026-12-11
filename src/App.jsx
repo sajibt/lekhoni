@@ -14,6 +14,8 @@ import Awards, { Toasts } from './components/Awards.jsx';
 import ExamPanel from './components/ExamPanel.jsx';
 import ExamReport from './components/ExamReport.jsx';
 import DataCard from './components/DataCard.jsx';
+import Guide from './components/Guide.jsx';
+import { avroConvert, avroSupported, avroHint } from './lib/avro.js';
 import useKeyStats from './hooks/useKeyStats.js';
 import useAchievements from './hooks/useAchievements.js';
 import { streaks } from './lib/goal.js';
@@ -35,7 +37,7 @@ import { I18nProvider, makeT, APP_TITLE } from './lib/i18n.jsx';
 
 const DEFAULTS = { mode: 'sample', lang: 'bn', passage: 0, secs: 300, level: 'home', theme: 'auto', kb: true, tw: { bn: 25, en: 30 }, applied: '', activeId: null,
   sound: 'off', goal: 15, wmode: 'len', wlens: [4], wtop: 100,
-  view: 'type', exam: EXAM_DEFAULTS };
+  view: 'type', exam: EXAM_DEFAULTS, bnLayout: 'bijoy', passageSaved: null };
 
 /** Remounts the whole app after a backup restore / reset so every hook re-reads storage. */
 export default function App() {
@@ -60,6 +62,7 @@ function Shell({ onData }) {
   const t = makeT(lang);                        // UI language = selected language
 
   const passage = TEXTS[lang][cfg.passage] || TEXTS[lang][0];
+  const savedSel = mode === 'sample' && cfg.passageSaved ? saved.find((x) => x.id === cfg.passageSaved) : null;   // a custom passage picked from the dropdown
   // Words tab: a fresh shuffle every time `seed` changes (Try again), each word exactly once
   const wordsInfo = useMemo(
     () => (mode === 'words' ? buildWords({ lang, kind: cfg.wmode, lens: cfg.wlens, top: cfg.wtop, saved }) : null),
@@ -74,12 +77,16 @@ function Shell({ onData }) {
     }
     if (mode === 'exam') return buildExamText(lang, saved, cfg.exam.secs);
     if (mode === 'words') return wordsInfo.text;
-    return passage.text;
+    return savedSel ? savedSel.text : passage.text;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, lang, cfg.applied, cfg.level, cfg.passage, seed, wordsInfo, cfg.exam.secs]);
-  const P = useMemo(() => prepare(raw), [raw]);
-
-  const tl = mode === 'custom' ? detectLang(P.text) : lang;     // language of the text being typed (decides layout)
+  }, [mode, lang, cfg.applied, cfg.level, cfg.passage, savedSel, seed, wordsInfo, cfg.exam.secs]);
+  const cleaned = useMemo(() => clean(raw), [raw]);
+  const tl = mode === 'custom' || savedSel ? detectLang(cleaned) : lang;      // language of the text being typed (decides layout)
+  // Avro Phonetic: only for Bangla text that Avro can really type; otherwise Bijoy is used (and a note is shown)
+  const wantAvro = cfg.bnLayout === 'avro' && tl === 'bn' && !!cleaned;
+  const avroOk = useMemo(() => wantAvro && avroSupported(cleaned), [wantAvro, cleaned]);
+  const useAvro = wantAvro && avroOk;
+  const P = useMemo(() => prepare(raw, { avro: useAvro }), [raw, useAvro]);
   const target = cfg.tw[tl];
   const needsText = mode === 'custom' && (editing || !cfg.applied);
 
@@ -87,7 +94,7 @@ function Shell({ onData }) {
   const wordsTitle = cfg.wmode === 'common' ? t('wd.hist.top', { n: cfg.wtop }) : t('wd.hist.len', { l: cfg.wlens.join(', ') });
 
   const eng = useTypingEngine({
-    keys: P.keys, secs: examMode ? cfg.exam.secs : cfg.secs, paused: needsText || view !== 'type', sound: cfg.sound, onActivity: goal.tick, onKeyStat: keyStats.record,
+    keys: P.keys, secs: examMode ? cfg.exam.secs : cfg.secs, paused: needsText || view !== 'type', sound: cfg.sound, onActivity: goal.tick, onKeyStat: useAvro ? undefined : keyStats.record, convert: useAvro ? avroConvert : undefined,
     noBackspace: examMode && cfg.exam.strict, lockRestart: examMode,
     onComplete: ({ typed, ...r }) => {
       goal.flush(); keyStats.flush();
@@ -100,8 +107,8 @@ function Shell({ onData }) {
       if (r.completed) setTotals((o) => addTotals(o, r, tl, pass));
       setHist((h) => [{
       ...r, tl, mode, pass, ts: Date.now(),
-      pid: mode === 'custom' ? cfg.activeId : null,
-      title: examMode ? t('src.exam') + ' · ' + t('ex.min', { n: cfg.exam.secs / 60 }) : mode === 'words' ? wordsTitle : mode === 'sample' ? passage.title : mode === 'custom' ? ((saved.find((s) => s.id === cfg.activeId) || {}).title || '') : '',
+      pid: mode === 'custom' ? cfg.activeId : savedSel ? savedSel.id : null,
+      title: examMode ? t('src.exam') + ' · ' + t('ex.min', { n: cfg.exam.secs / 60 }) : mode === 'words' ? wordsTitle : mode === 'sample' ? (savedSel ? savedSel.title : passage.title) : mode === 'custom' ? ((saved.find((s) => s.id === cfg.activeId) || {}).title || '') : '',
     }, ...h].slice(0, 100));
     },
   });
@@ -117,7 +124,8 @@ function Shell({ onData }) {
   useEffect(() => { document.documentElement.lang = lang; document.title = APP_TITLE[lang]; }, [lang]);
 
   const done = eng.status === 'done' && eng.result;
-  const hint = cfg.kb && !done && !needsText ? hintFor(P.keys, eng.typed.length) : null;
+  const avroH = useAvro && !examMode && !done && !needsText && view === 'type' ? avroHint(P.keys, eng.typed, eng.buffer) : null;
+  const hint = cfg.kb && !done && !needsText ? (useAvro ? (avroH && !avroH.backspace ? hintFor(avroH.next, 0) : null) : hintFor(P.keys, eng.typed.length)) : null;
   // new text / reshuffle. Also resets explicitly: a reshuffle can (rarely) give identical text, and the engine only resets on a text change.
   const newText = () => { setSeed((s) => s + 1); eng.reset(); };
   const nextPassage = () => (mode === 'sample' ? up({ passage: (cfg.passage + 1) % TEXTS[lang].length }) : newText());
@@ -146,7 +154,7 @@ function Shell({ onData }) {
 
   return (
     <I18nProvider lang={lang}>
-      <Header cfg={cfg} up={up} tl={tl} onNew={newText} />
+      <Header cfg={cfg} up={up} tl={tl} onNew={newText} saved={saved} />
       <main className="main">
         <ViewTabs view={view} onChange={(v) => { keyStats.flush(); goal.flush(); up({ view: v }); }} />
 
@@ -170,16 +178,18 @@ function Shell({ onData }) {
                 <TypingArea clusters={P.clusters} typed={eng.typed} status={eng.status} empty={emptyMsg} />
                 <div className="hintbar">
                   <span>{examLocked ? t('ex.locked') : eng.status === 'idle' ? (examMode ? t('ex.start') : idleHint) : t('hint.run')}</span>
+                  {avroH && <b className={'avh' + (avroH.backspace ? ' bs' : '')}>{avroH.backspace ? t('av.bs') : t('av.hint', { w: avroH.word, l: avroH.latin })}</b>}
+                  {wantAvro && !avroOk && !examMode && <b className="avh bs">{t('av.fallback')}</b>}
                   {mode === 'custom' && !needsText && <button type="button" className="link" onClick={() => setEditing(true)}><Icon name="edit" size={14} /> {t('c.open')}</button>}
                   {mode !== 'custom' && !examLocked && <button type="button" className="link" onMouseDown={(e) => e.preventDefault()} onClick={nextPassage}>{mode === 'sample' ? t('next.passage') : mode === 'words' ? t('wd.try') : t('new.words')}</button>}
-                  {mode === 'sample' && <span className="src">{passage.title} · {passage.author}</span>}
+                  {mode === 'sample' && <span className="src">{savedSel ? savedSel.title + ' · ' + t('dd.cust') : passage.title + ' · ' + passage.author}</span>}
                 </div>
               </section>
             )}
 
             {hintOn && (
-              <section className="card kcard" data-t={t('w.keys') + ' · ' + (tl === 'bn' ? 'BIJOY' : 'QWERTY')}>
-                <Keyboard layout={tl === 'bn' ? 'bijoy' : 'qwerty'} hint={hint} />
+              <section className="card kcard" data-t={t('w.keys') + ' · ' + (useAvro ? 'AVRO' : tl === 'bn' ? 'BIJOY' : 'QWERTY')}>
+                <Keyboard layout={tl === 'bn' && !useAvro ? 'bijoy' : 'qwerty'} hint={hint} />
               </section>
             )}
 
@@ -193,6 +203,7 @@ function Shell({ onData }) {
           <Insights hist={hist} days={goal.days} today={goal.today} lang={lang} target={cfg.tw[lang]} streak={streak}
             keyStats={keyStats.stats} onPractice={practiceWeak} onResetKeys={keyStats.reset} />
         )}
+        {view === 'guide' && <Guide cfg={cfg} />}
         {view === 'awards' && <Awards have={ach.have} streak={streak} days={goal.days} today={goal.today} lang={lang} />}
         {view === 'data' && (
           <DataCard hist={hist} savedCount={saved.length} dayCount={Object.keys(goal.days).length}

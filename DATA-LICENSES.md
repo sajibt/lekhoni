@@ -27,3 +27,9 @@ Generated live with the Web Audio API (oscillators + filtered noise). No audio f
 ## Fonts and logo
 The interface loads **Hind Siliguri** and **Space Mono** from Google Fonts; the same two typefaces (SIL Open Font License 1.1) were used to
 convert the wordmark in `public/logo*.svg` to outlines (`brand/fonts`, `brand/build_logo.py`). The Lekhoni logo mark was created for this project.
+
+## Avro Phonetic rules
+`src/data/avro-patterns.js` contains the Avro Phonetic rule data (289 patterns, vowel/consonant/case-sensitive sets) extracted unchanged (re-formatted) from the **AvroPad / Avro.Phonetic**
+JavaScript library by **OmicronLab** (<https://github.com/omicronlab/avro-pad>, Avro Keyboard – <https://www.omicronlab.com>). It is licensed under the **Mozilla Public License 1.1**
+(full text: `licenses/MPL-1.1.txt`); that file remains under the MPL and its source is the repository above (`scripts/build-avro-data.py` regenerates it). The matching algorithm in `src/lib/avro.js`
+is a new implementation of the library's published behaviour. "Avro" and "Avro Keyboard" are names of OmicronLab's software; Lekhoni is not affiliated with or endorsed by OmicronLab.

@@ -1,7 +1,7 @@
 {
   "name": "lekhoni",
   "description": "লেখনী (Lekhoni) – Bangla (Bijoy) and English typing test for government job exams",
-  "version": "4.0.0",
+  "version": "5.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,7 +11,8 @@
     "check:texts": "node scripts/check-texts.mjs",
     "verify:layout": "node scripts/verify-layout.mjs",
     "check:features": "node scripts/check-features.mjs",
-    "check:pro": "node scripts/check-pro.mjs"
+    "check:pro": "node scripts/check-pro.mjs",
+    "check:avro": "node scripts/check-avro.mjs"
   },
   "dependencies": { "react": "^18.3.1", "react-dom": "^18.3.1" },
   "devDependencies": {

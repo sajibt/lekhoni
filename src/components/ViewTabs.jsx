@@ -1,8 +1,8 @@
 import React from 'react';
 import { useT } from '../lib/i18n.jsx';
 
-const VIEWS = ['type', 'insights', 'awards', 'data'];
-/** Page navigation: Type (the test) · Insights (charts, weak keys) · Awards (streak, achievements) · Data (backup). */
+const VIEWS = ['type', 'insights', 'awards', 'data', 'guide'];
+/** Page navigation: Type (the test) · Insights (charts, weak keys) · Awards (streak, achievements) · Data (backup) · Guide (typing rules). */
 export default function ViewTabs({ view, onChange }) {
   const t = useT();
   return (

@@ -14,11 +14,12 @@ const enTop = [...new Set(en)].slice(0, N);
 
 const BN = /^[\u0985-\u09B9\u09BC\u09BE-\u09CE\u09D7\u09DC-\u09DF\u0981-\u0983]+$/;
 const typable = (keys) => { try { let p = 0; while (p < keys.length) { const h = hintFor(keys, p); if (!h) return false; const e = { code: h.code, shiftKey: !!h.shift, key: (QWERTY[h.code] || [])[h.shift ? 1 : 0] || '', getModifierState: () => false }; const o = resolveKey(e, keys[p]); if (!o || keys.substr(p, o.length) !== o) return false; p += o.length; } return true; } catch { return false; } };
+const START = /^[\u0985-\u09B9\u09CE\u09DC-\u09DF]/;     // a word must begin with a letter (not a vowel sign / hasanta)
 const seen = new Set(), bnTop = [];
 for (const line of fs.readFileSync(bnFile, 'utf8').split(/\r?\n/)) {
   const raw = line.split(' ')[0];
   const w = clean(raw);
-  if (!w || !BN.test(w) || seen.has(w) || !typable(prepare(w).keys)) continue;
+  if (!w || !BN.test(w) || !START.test(w) || seen.has(w) || !typable(prepare(w).keys)) continue;
   seen.add(w); bnTop.push(w);
   if (bnTop.length === N) break;
 }

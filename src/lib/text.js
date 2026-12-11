@@ -30,14 +30,15 @@ const CL = /(?:[\u0985-\u09B9\u09CE\u09DC-\u09DF]\u09CD)*[\u0985-\u09B9\u09CE\u0
 /**
  * text     – cleaned text shown to the user
  * keys     – the exact character sequence the user must produce
+ * (avro: true → keys = the Bangla text itself, no Bijoy expansion)
  * clusters – d: display string, e: expected keys, a: offset of e inside `keys`
  */
-export function prepare(raw) {
+export function prepare(raw, { avro = false } = {}) {
   const text = clean(raw);
   const clusters = [];
   let a = 0, keys = '';
   for (const m of text.matchAll(CL)) {
-    const e = expand(m[0]);
+    const e = avro ? m[0] : expand(m[0]);      // Avro types the Bangla text itself, Bijoy types key sequences
     clusters.push({ d: m[0], e, a });
     a += e.length; keys += e;
   }

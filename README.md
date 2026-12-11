@@ -20,6 +20,7 @@ Typing-test practice for Bangladesh government job exams. React + Vite, no backe
 npm install
 npm run dev            # http://localhost:5173
 npm run build          # -> dist/index.html (ONE self-contained file, opens offline by double-click)
+npm run check:avro     # Avro Phonetic: official examples, every built-in word round-trips, hint-driven typing, guide entries
 npm run check:pro      # streaks, weak keys, trends, exam grading, achievements, backup/CSV
 npm run check:features # words extraction/lists, daily-goal maths and key-sound logic (Web Audio mocked)
 npm run verify:layout  # checks our Bijoy map against key sequences documented by public Bijoy guides
@@ -150,3 +151,21 @@ Download everything as one JSON file, restore it on another browser/device (vali
 or delete all data (two-step confirm). After a restore/reset the app remounts itself, no page reload needed. Code: `lib/backup.js`, `components/DataCard.jsx`.
 
 Browser storage keys: `bt-cfg-v4`, `bt-hist-v4`, `bt-totals-v5`, `bt-saved-v4`, `bt-days-v6`, `bt-keys-v7`, `bt-exams-v7`, `bt-ach-v7`.
+
+## Features added in v5
+
+### Avro Phonetic keyboard (switch next to the language switch: **Bijoy | Avro**)
+Type Bangla with Roman letters exactly like Avro Keyboard (`ami banglay gan gai` → আমি বাংলায় গান গাই). The conversion follows the **official OmicronLab Avro rules**:
+the 289 pattern rules (with their previous/next-letter conditions) are taken unchanged from the AvroPad library (`src/data/avro-patterns.js`, MPL 1.1 – see `licenses/` and `DATA-LICENSES.md`) and
+`src/lib/avro.js` re-implements the matching algorithm. Reph is `rr` (dhorrmo → ধর্ম), capitals matter for `o i u d g j n r s t y z`, `o` or `` ` `` stops a conjunct (kot → কত).
+* The target text is the Bangla text itself; your Roman keys are converted live and compared with it. A key counts as a mistake only when text *before the last 3 characters* is wrong (a key such as `k` may still become `kh`/`kkh`).
+* **The test ends when the converted text matches exactly** (Backspace fixes a wrong letter); in a strict mock exam time-up ends it.
+* The keyboard guide switches to QWERTY (labelled AVRO), highlights the next key and the hint line shows the current word and its Roman spelling (`অভ্র: আমার → amar`); *Backspace* is shown when you typed something that cannot lead to the target.
+* Texts that Avro cannot type (Latin letters or ASCII digits inside Bangla) automatically use Bijoy and show a note.
+* `npm run check:avro` proves that every Bangla word of the built-in passages and the Top-500 list can be typed with Avro and converts back exactly, and that typing the canonical spelling is never flagged as a mistake.
+
+### Guide page (5th page tab)
+Official Avro Phonetic rules (6 rules, vowel/sign table, consonants, conjunct and special rules, example words) and the Bijoy layout rules with the keyboard chart. Every entry shown is verified against the engine in `check:avro`.
+
+### Custom passages inside the Passage dropdown
+The Passage dropdown now has two sections: **BUILT-IN** and **CUSTOM (n)** – your saved passages. Only 3 custom items are shown; *Show more (n)* expands them into a compact scrollable area inside the dropdown (the page never jumps), *Show less* collapses it. Picking one loads it as a normal test (its runs and best WPM are tracked in the Custom tab's saved list); *＋ New custom text* jumps to the Custom tab.
